@@ -119,6 +119,7 @@
 
   <div id="out" hidden>
     <p class="summary" id="summary"></p>
+    <p class="warn noprint" id="dupes"></p>
     <p class="warn" id="warn"></p>
     <div class="scroll">
       <table>
@@ -127,7 +128,7 @@
       </table>
     </div>
     <section id="mapblock"></section>
-    <div class="printrow noprint"><button type="button" class="btn primary" id="print" style="padding:0 20px">Print of bewaar als pdf</button><label class="opt"><input type="checkbox" id="legible" checked>Handtekeningen tonen</label><label class="opt"><input type="checkbox" id="novotes">Kaart zonder stemmen</label></div>
+    <div class="printrow noprint"><button type="button" class="btn primary" id="print" style="padding:0 20px">Print of bewaar als pdf</button><label class="opt"><input type="checkbox" id="blur">Handtekeningen vervagen</label><label class="opt"><input type="checkbox" id="novotes">Kaart zonder stemmen</label></div>
   </div>
 </div>
 
@@ -257,11 +258,11 @@
     });
   }
   function showSigs() {
-    const show = $('legible').checked;
+    const show = !$('blur').checked;
     document.querySelectorAll('td.sig img').forEach(img => {
       if (show) { img.src = img.dataset.src; return; }
       img.src = BLANK;                                                  // nooit het origineel laten staan terwijl het vervaagt
-      obscure(img.dataset.src).then(u => { if (!$('legible').checked) img.src = u; });
+      obscure(img.dataset.src).then(u => { if ($('blur').checked) img.src = u; });
     });
   }
 
@@ -390,7 +391,7 @@
       const hide = $('novotes').checked, pct = Math.round(adr / part.adrTotaal * 100);
       const blocks = Array.from({ length: part.adrTotaal }, (_, i) => '<s' + (i < adr ? ' class="f"' : '') + '></s>').join('');
       const tools = part.id === 'links' ? 'Bruin = picknicktafel (4), blauwe streepjes = fietsenrek (ca. 16 fietsen).' : '';
-      const legend = (hide ? '' : 'Zwarte stip = één adres, het getal is het aantal handtekeningen van dat adres. Bij meerdere adressen op één perceel (appartementen) staat naast elke stip het huisnummer.') + (hide || !tools ? '' : ' ') + tools;
+      const legend = (hide ? '' : 'Zwarte stip = één adres, het getal is het aantal handtekeningen van dat adres.') + (hide || !tools ? '' : ' ') + tools;
       html += '<div class="mappart"><h2 class="maptitle">' + part.titel + '</h2>' +
         '<div class="maplabel">' + part.nrs + '</div>' + buildPart(part) +
         (legend ? '<p class="maplegend">' + legend + '</p>' : '') +
@@ -402,7 +403,14 @@
 
   function run() {
     const all = parse($('in').value);
-    const list = all;
+    const seen = new Map(), dupes = [];                // dubbele inzendingen (zelfde naam en adres): de laatste telt, een leesbare paraaf gaat voor
+    all.forEach(e => {
+      const key = norm(e.name) + '|' + norm(e.address), prev = seen.get(key);
+      if (!prev) { seen.set(key, e); return; }
+      dupes.push(e.name + ', ' + e.address);
+      if (e.sig || !prev.sig) seen.set(key, e);
+    });
+    const list = [...seen.values()];
     list.sort((a, b) => coll.compare(a.address, b.address) || coll.compare(a.name, b.name));
 
     const rows = $('rows'); rows.replaceChildren();
@@ -421,9 +429,10 @@
     const addrs = new Set(list.map(e => norm(e.address)).filter(Boolean));
     $('summary').innerHTML = '<b>' + list.length + '</b> ' + (list.length === 1 ? 'handtekening' : 'handtekeningen') + ' · <b>' + addrs.size + '</b> ' + (addrs.size === 1 ? 'adres' : 'adressen');
     const w = [];
-    if (nosig) w.push(plural(nosig, 'paraaf', 'paraafs') + ' niet leesbaar: controleer de mail zelf.');
+    if (nosig) w.push(plural(nosig, 'paraaf', 'parafen') + ' niet leesbaar: controleer de mail zelf.');
     if (!list.length) w.push('Geen handtekeningen gevonden. Elke mail begint met "Naam:" of "Name:".');
     $('warn').textContent = w.join(' ');
+    $('dupes').textContent = dupes.length ? plural(dupes.length, 'dubbele inzending', 'dubbele inzendingen') + ' samengevoegd (' + dupes.join('; ') + ').' : '';
     drawMap(list);
     showSigs();
     $('out').hidden = false;
@@ -431,7 +440,7 @@
 
   $('go').addEventListener('click', run);
   $('clear').addEventListener('click', () => { $('in').value = ''; $('out').hidden = true; $('in').focus(); });
-  $('legible').addEventListener('change', showSigs);
+  $('blur').addEventListener('change', showSigs);
   $('novotes').addEventListener('change', run);
   $('print').addEventListener('click', () => window.print());
 })();
