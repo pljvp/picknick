@@ -403,12 +403,16 @@
 
   function run() {
     const all = parse($('in').value);
-    const seen = new Map(), dupes = [];                // dubbele inzendingen (zelfde naam en adres): de laatste telt, een leesbare paraaf gaat voor
+    const seen = new Map(), dupes = [];                // dubbele inzendingen (zelfde naam en adres): de laatste telt, een leesbare paraaf gaat voor, opmerkingen worden samengevoegd
     all.forEach(e => {
       const key = norm(e.name) + '|' + norm(e.address), prev = seen.get(key);
       if (!prev) { seen.set(key, e); return; }
       dupes.push(e.name + ', ' + e.address);
-      if (e.sig || !prev.sig) seen.set(key, e);
+      const keep = (e.sig || !prev.sig) ? e : prev, other = keep === e ? prev : e;
+      const notes = [prev.note, e.note].filter(Boolean);                       // oudste eerst
+      keep.note = notes.filter((n, i) => notes.findIndex(m => norm(m) === norm(n)) === i).join(' / ');
+      if (other.note && !keep.note) keep.note = other.note;
+      seen.set(key, keep);
     });
     const list = [...seen.values()];
     list.sort((a, b) => coll.compare(a.address, b.address) || coll.compare(a.name, b.name));
