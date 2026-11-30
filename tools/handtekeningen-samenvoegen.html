@@ -55,6 +55,7 @@
   .statrow { margin:8px 0 16px; }
   .statline { margin:0; font:400 15px/24px var(--sans); color:var(--muted); }
   .statline b { font-weight:600; color:var(--ink); }
+  .statnote { margin:16px 0 0; font:400 13px/20px var(--sans); color:var(--muted); }
   .statpct { font:600 20px/24px var(--sans); }
   .stats .w { display:grid; gap:4px; justify-content:start; }
   .stats s { display:block; aspect-ratio:1; box-sizing:border-box; background:var(--surface); border:1px solid #d2d2d2; }
@@ -70,6 +71,7 @@
     .buursectie { margin-top:20pt; }
     .statline { font:400 10pt/14pt var(--sans); }
     .statpct { font:600 12pt/14pt var(--sans); }
+    .statnote { margin-top:8pt; font:400 9pt/12pt var(--sans); }
     .wrap { max-width:none; padding:0; }
     h1 { padding-top:0; }
     #out { margin-top:8px; }
@@ -288,7 +290,7 @@
   const R_BAY_E = [[645,1153],[1505,1857]], R_BAY_W = [[643,990],[1036,1153],[1505,1745]];
   const R_PIT = [[1154,1237],[1406,1501]], R_PIT_E_SMALL = [[866,893],[1007,1037]];
   const PARTS = [
-    { id:'links', titel:'Links van de kruising (westelijk deel)', deel:'Westelijk deel', adrTotaal:31, nrs:'Groenoordstraat 1-19, 2-28 en 42H', y0:612, y1:1932, totaal:25, keys:['42H'].concat(WEST.keys, EAST.keys) },
+    { id:'links', titel:'Links van de kruising (westelijk deel)', deel:'Westelijk deel', adrTotaal:31, opm:'Groenoordstraat 18 is onbewoond, in verkoop.', nrs:'Groenoordstraat 1-19, 2-28 en 42H', y0:612, y1:1932, totaal:25, keys:['42H'].concat(WEST.keys, EAST.keys) },
     { id:'rechts', titel:'Rechts van de kruising (oostelijk deel)', deel:'Oostelijk deel', adrTotaal:20, nrs:'Hansenstraat 91 en 93, Groenoordstraat 21-35 en 30-42', y0:612, y1:R0 + 930, totaal:17, keys:['H93','H91'].concat(RIGHT_E.keys, RIGHT_W.keys) }
   ];
 
@@ -398,7 +400,7 @@
       html += '<div class="mappart"><h2 class="maptitle">' + part.titel + '</h2>' +
         '<div class="maplabel">' + part.nrs + '</div>' + buildPart(part) +
         (legend ? '<p class="maplegend">' + legend + '</p>' : '') +
-        '<div class="stats"><div class="stathead"><span class="label">' + part.deel + '</span><span class="label">getekend</span></div><div class="statrow"><p class="statline"><b>' + sig + '</b> handtekeningen · <b>' + adr + '</b> van <b>' + part.adrTotaal + '</b> adressen</p><span class="statpct">' + pct + '%</span></div><div class="w" style="grid-template-columns:repeat(' + part.adrTotaal + ',minmax(0,18px))">' + blocks + '</div></div>' +
+        '<div class="stats"><div class="stathead"><span class="label">' + part.deel + '</span><span class="label">getekend</span></div><div class="statrow"><p class="statline"><b>' + sig + '</b> handtekeningen · <b>' + adr + '</b> van <b>' + part.adrTotaal + '</b> adressen</p><span class="statpct">' + pct + '%</span></div><div class="w" style="grid-template-columns:repeat(' + part.adrTotaal + ',minmax(0,18px))">' + blocks + '</div>' + (part.opm ? '<p class="statnote">Opmerking: ' + part.opm + '</p>' : '') + '</div>' +
         (pi === PARTS.length - 1 && buurN ? '<div class="buursectie"><h2 class="maptitle">Nabuurschap</h2><div class="maplabel">Naburige straten</div><p class="statline"><b>' + buurN + '</b> ' + (buurN === 1 ? 'handtekening' : 'handtekeningen') + '</p></div>' : '') +
         (pi === PARTS.length - 1 && L.length ? '<p class="warn">Niet op de kaart (adres niet herkend): ' + L.map(([a, n]) => esc2(a) + ' (' + n + ')').join(', ') + '.</p>' : '') + '</div>';
     });
